@@ -37,6 +37,10 @@
 - [ ] **The disc for the Sway path (#13):** build it on main around Sway + hypeForge as hypeForge's pieces settle (the Hyprland recipe is in the archive tag; `build-iso.sh` still stages the Plasma desktop). The issue carries the four things only a build can close: the fonts proven, the `build-iso.sh` path, the nano/tmux repeats, #11
 
 
+## Marketing
+Open marketing tasks for KognogOS, on kognogos.org and in its section of kognoglabs.com. The record and the why: [docs/MARKETING.md](docs/MARKETING.md).
+- *(waits on the Marketing Manager's plan)*
+
 ## Open issues
 - [ ] #2 Boot identity mandatory in the installed system, not just the live disc (installer recipe)
 - [x] #3 closed 2026-10-06 — hypeForge's lock screen is gtklock (D-58); the Sway login screen gets its own issue when chosen
