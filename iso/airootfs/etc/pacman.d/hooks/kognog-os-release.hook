@@ -12,4 +12,7 @@ Target = filesystem
 [Action]
 Description = Restoring KognogOS os-release...
 When = PostTransaction
-Exec = /bin/sh -c 'cp /usr/share/kognog/os-release /usr/lib/os-release'
+# Guarded (#16): pacman runs hooks chrooted into the target root, and a root built
+# on a KognogOS box (mkarchroot, pacstrap) has no /usr/share/kognog. Such a root is
+# not KognogOS, so it is left alone, silently, instead of failing the transaction.
+Exec = /bin/sh -c '[ -f /usr/share/kognog/os-release ] && cp /usr/share/kognog/os-release /usr/lib/os-release || :'
