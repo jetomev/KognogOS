@@ -147,9 +147,11 @@ cat > /etc/mkinitcpio.conf.d/kognog.conf <<'EOF'
 HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)
 EOF
 # NVIDIA (#2, step 4): with the nvidia driver installed, the splash only paints if the
-# driver loads early, in the initramfs, with modesetting on.
+# driver loads early, in the initramfs, with modesetting on. Asks for the driver itself:
+# nvidia-utils alone proves nothing (Steam and Sway's libraries bring it), and naming a driver
+# that isn't there makes mkinitcpio fail, which stopped the install (#13, 2026-12-26).
 NVIDIA_CMD=""
-if pacman -Q nvidia-utils >/dev/null 2>&1; then
+if modinfo -k $KVER nvidia >/dev/null 2>&1; then
     echo 'MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)' > /etc/mkinitcpio.conf.d/kognog-nvidia.conf
     NVIDIA_CMD=" nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
 fi
