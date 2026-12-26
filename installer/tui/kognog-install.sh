@@ -137,6 +137,13 @@ cat > /etc/mkinitcpio.conf.d/kognog.conf <<'EOF'
 # KognogOS: the splash (plymouth) right after base + udev.
 HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)
 EOF
+# NVIDIA (#2, step 4): with the nvidia driver installed, the splash only paints if the
+# driver loads early, in the initramfs, with modesetting on.
+NVIDIA_CMD=""
+if pacman -Q nvidia-utils >/dev/null 2>&1; then
+    echo 'MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)' > /etc/mkinitcpio.conf.d/kognog-nvidia.conf
+    NVIDIA_CMD=" nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
+fi
 for p in mkinitcpio-archiso archinstall clonezilla cloud-init livecd-sounds; do
     pacman -Q \$p >/dev/null 2>&1 && pacman -Rns --noconfirm \$p || true
 done
@@ -147,7 +154,7 @@ mkinitcpio -P
 # GRUB, with the KognogOS theme and the splash on the kernel line (F-1).
 install -d /boot/grub/themes
 cp -r /usr/share/kognog/grub-theme/kognogos /boot/grub/themes/
-sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="KognogOS"/; s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3"/' /etc/default/grub
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="KognogOS"/; s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3'"\$NVIDIA_CMD"'"/' /etc/default/grub
 sed -i 's|^#\?GRUB_THEME=.*|GRUB_THEME="/boot/grub/themes/kognogos/theme.txt"|; s|^#\?GRUB_GFXMODE=.*|GRUB_GFXMODE=auto|' /etc/default/grub
 grep -q '^GRUB_THEME=' /etc/default/grub || echo 'GRUB_THEME="/boot/grub/themes/kognogos/theme.txt"' >> /etc/default/grub
 # GRUB 2.16 lists every firmware boot entry as "(EFI BootNext)" (DVD drive, shell,
@@ -175,6 +182,13 @@ rm $MNT/root/kognog-setup.sh
 
 say "A password for $USERNAME"
 until arch-chroot $MNT passwd "$USERNAME"; do echo "Try again."; done
+
+say "Boot identity check (#2)"
+# The built start-up image must hold the splash, its screen driver and KognogOS's theme.
+INIT=$(arch-chroot $MNT lsinitcpio /boot/initramfs-linux.img 2>/dev/null)
+for piece in plymouthd renderers/drm.so themes/kognog; do
+    grep -q "$piece" <<<"$INIT" && echo "start-up image has $piece" || echo "WARNING: start-up image lacks $piece (#2)"
+done
 
 say "Done"
 echo "== INSTALL FINISHED OK"
