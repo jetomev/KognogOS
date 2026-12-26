@@ -24,6 +24,7 @@ file_permissions=(
   ["/usr/local/bin/livecd-sound"]="0:0:755"
   ["/usr/local/bin/kognog-install"]="0:0:755"
   ["/usr/local/bin/gtklock"]="0:0:755"
+  ["/usr/lib/kognog/update-check"]="0:0:755"
   ["/home/liveuser"]="1000:1000:750"
   ["/etc/sudoers.d"]="0:0:750"
   ["/etc/sudoers.d/00-live"]="0:0:440"

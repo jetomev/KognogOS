@@ -123,6 +123,9 @@ else
     echo "WARNING: nog's signing key could not be added (no network?). Later: nog install by file will ask for it."
 fi
 rm -f /root/nog-key.asc
+# The package lists: the disc carries none, and without them nog and nogForge can't tell
+# where a package comes from. No network: the first update fetches them.
+pacman -Sy || echo "WARNING: the package lists could not be downloaded (no network?). The first update fetches them."
 
 # Name, time, language, keyboard.
 echo "$HOST" > /etc/hostname
@@ -180,6 +183,11 @@ grub-mkconfig -o /boot/grub/grub.cfg
 
 # Login: KognogOS's own SDDM greeter (D-38), without the disc's auto-login.
 rm -f /etc/sddm.conf.d/autologin.conf
+# The first login is hypeForge's normal desktop. With no last login to go by, SDDM offers the
+# first entry of its list, which is the safe mode (#13, seen in the test machine 2026-12-26).
+install -d -o sddm -g sddm -m 750 /var/lib/sddm
+printf '[Last]\nSession=/usr/share/wayland-sessions/sway-hypeforge.desktop\nUser=$USERNAME\n' > /var/lib/sddm/state.conf
+chown sddm:sddm /var/lib/sddm/state.conf
 # ... and with a lock screen: the disc's stand-in goes, the real gtklock answers (F-17).
 rm -f /usr/local/bin/gtklock
 
@@ -189,6 +197,8 @@ echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/20-wheel
 chmod 440 /etc/sudoers.d/20-wheel
 
 systemctl enable NetworkManager.service bluetooth.service sddm.service
+# KognogOS's update check, on for every user (its preset file only counts when something applies it).
+systemctl --global enable kognog-updates.timer
 SETUP
 arch-chroot $MNT bash /root/kognog-setup.sh
 rm $MNT/root/kognog-setup.sh
