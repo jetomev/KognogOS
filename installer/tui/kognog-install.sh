@@ -114,6 +114,16 @@ rm -rf /etc/systemd/system/cloud-init.target.wants
 pacman-key --init
 pacman-key --populate archlinux
 pacman -Q chaotic-keyring >/dev/null 2>&1 && pacman-key --populate chaotic || true
+# nog's signing key (#9): signed nog packages install by file on a fresh system.
+# Fetched from GitHub, where the key lives, and only the pinned fingerprint is trusted.
+NOG_KEY=32E1D2AB9380BFD6BFE3BC1EAC2A3407CC070F9E
+if curl -fsSL https://github.com/jetomev.gpg -o /root/nog-key.asc \\
+   && pacman-key --add /root/nog-key.asc && pacman-key --lsign-key \$NOG_KEY; then
+    echo "nog's signing key: added and trusted"
+else
+    echo "WARNING: nog's signing key could not be added (no network?). Later: nog install by file will ask for it."
+fi
+rm -f /root/nog-key.asc
 
 # Name, time, language, keyboard.
 echo "$HOST" > /etc/hostname
@@ -189,6 +199,15 @@ INIT=$(arch-chroot $MNT lsinitcpio /boot/initramfs-linux.img 2>/dev/null)
 for piece in plymouthd renderers/drm.so themes/kognog; do
     grep -q "$piece" <<<"$INIT" && echo "start-up image has $piece" || echo "WARNING: start-up image lacks $piece (#2)"
 done
+
+say "Checks"
+arch-chroot $MNT pacman -Q fakeroot base-devel >/dev/null 2>&1 && echo "fakeroot and base-devel: installed" || echo "WARNING: fakeroot or base-devel missing (#9, #11)"
+# Trusted, not just present: gpg marks a signed-and-trusted key f or u, a merely present one -.
+case "$(arch-chroot $MNT gpg --homedir /etc/pacman.d/gnupg --batch --with-colons --list-keys 32E1D2AB9380BFD6BFE3BC1EAC2A3407CC070F9E 2>/dev/null | grep '^pub:' | cut -d: -f2)" in
+    f|u) echo "nog's signing key: trusted" ;;
+    "")  echo "WARNING: nog's signing key is missing from pacman's keyring (#9)" ;;
+    *)   echo "WARNING: nog's signing key is there but not trusted (#9)" ;;
+esac
 
 say "Done"
 echo "== INSTALL FINISHED OK"
