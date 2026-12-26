@@ -56,7 +56,7 @@ The rules are enforced by [**nog**](https://github.com/jetomev/nog), our package
 
 Every edition shares the same core — the hypeForge desktop, nog, the Forge Suite, drivers, and the terminal stack. They differ only in the apps layered on top. The definitions live in [`config/profiles.toml`](config/profiles.toml), which the installer reads directly.
 
-**Basic** — the shared core. Boots into hypeForge on Sway with the KognogOS terminal greeting. **†** *The app lists below date from the Plasma build; KDE apps are being replaced by terminal-first ones (galculator for KCalc, the hypeForge screenshot tool for Spectacle…) and each list will be redone.* **Nemo** is the default file manager (Dolphin stays installed), **Fresh Editor** the default text editor, and **Google Chrome** is the browser (the installer can swap it for Brave or Firefox). Includes nog, grubForge, and alacrittyForge, plus the everyday floor: Gwenview, Ark, KCalc, Spectacle, full fonts, printing and scanning, and the firewall on by default.
+**Basic** — the shared core. Boots into hypeForge on Sway with the KognogOS terminal greeting. **Thunar** for files, **Mousepad** and **Fresh Editor** for text, **imv** for pictures, **mpv** for music and video, **Zathura** for PDFs, **Xarchiver** for archives, **Thunderbird** for mail, and **Google Chrome** as the browser (the installer can swap it for Brave or Firefox). Includes nog and the Forge apps, plus the everyday floor: full fonts, printing and scanning, and the firewall on by default. **†** *Work and Gaming below still list a few apps from the Plasma build.*
 
 **Work** *(the former Office)* — adds OnlyOffice, Obsidian, Thunderbird, Xournalpp, Elisa, Spotify, GIMP, Pinta, Kdenlive, Discord, Telegram.
 
@@ -113,7 +113,7 @@ Instead of editing config files by hand and hoping, the Forge tools give you a g
 | Microcode | Detected at install (intel-ucode / amd-ucode) |
 | Desktop | **hypeForge on Sway** (Wayland) |
 | File Manager | **Midnight Commander** in the terminal (our KognogOS skin) · a graphical one **†** to be chosen · **fileForge**, our own, planned |
-| Login Screen | **†** to be chosen for Sway (the Plasma build used SDDM with our own greeter) · lock screen: **gtklock** in our look |
+| Login Screen | **SDDM** with our own greeter · lock screen: **gtklock** in our look |
 | Audio | PipeWire + WirePlumber |
 | Network | NetworkManager |
 | GPU drivers | Mesa + Vulkan (AMD / Intel) · Nvidia-Open DKMS |

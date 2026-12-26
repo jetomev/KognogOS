@@ -33,24 +33,31 @@ graphics = [
     "mesa", "vulkan-radeon", "vulkan-intel",
     "vulkan-icd-loader", "vulkan-mesa-layers",
     "nvidia-open-dkms", "nvidia-utils", "nvidia-settings",
-    "egl-wayland", "egl-gbm",                # Wayland + KDE Plasma on Nvidia
+    "egl-wayland", "egl-gbm",                # Wayland on Nvidia
     "libva-nvidia-driver",                   # hardware video decode
 ]
 
-# KDE Plasma desktop
-# Panel contract: every app pinned on the default panel must be listed by
-# the edition that ships the panel — kcalc + spectacle live here for that
-# reason (2026-07-30 app review).
+# The desktop: hypeForge on Sway (KognogOS is Sway only, no KDE or GNOME pieces: hypeForge D-56).
+# hypeforge brings what it needs itself; each reason is in forge-suite's hypeforge/docs/PACKAGING.md.
 desktop = [
-    "plasma-meta", "sddm",
-    "dolphin",      # DEFAULT file manager (Javier, 2026-08-01: nemo dropped —
-                    # misbehaved under KDE; NOT in plasma-meta — explicit)
-    "konsole", "kate",  # KDE staples; also NOT in plasma-meta
-    "okular",       # universal PDF viewer
-    "gwenview",     # image viewer (plasma-meta ships none)
-    "ark",          # archive GUI (Dolphin right-click extract)
-    "kcalc",        # pinned on the default panel
-    "spectacle",    # screenshots; pinned on the default panel
+    "hypeforge", "sway-hypeforge",           # the desktop, and its own Sway build (title bar buttons)
+    "sddm",                                  # login screen, with the KognogOS greeter
+    "kwallet-pam",                           # opens the saved-passwords store at login
+    "xdg-desktop-portal-wlr", "xdg-desktop-portal-gtk",  # screen sharing, file pickers
+    "xorg-xwayland", "qt5-wayland", "qt6-wayland",       # older and Qt apps on Wayland
+    "brightnessctl", "ddcutil",              # brightness: laptops, desktop monitors
+    "btop",
+]
+
+# The Basic apps (Javier's picks, 2026-10-27). The browser is under `browsers`.
+apps = [
+    "thunderbird",                           # email + calendar
+    "imv",                                   # pictures
+    "mpv",                                   # music + video
+    "mousepad",                              # text
+    "zathura", "zathura-pdf-mupdf",          # PDF
+    "thunar", "thunar-archive-plugin", "thunar-volman", "tumbler", "gvfs",  # files (until fileForge)
+    "xarchiver",                             # archives
 ]
 
 # Fonts — coverage floor: UI mono + web metrics + unicode + emoji
@@ -64,24 +71,23 @@ fonts = [
 # Printing + scanning — basic infrastructure, every edition prints
 # (moved from Office, 2026-07-30 review)
 printing = [
-    "cups", "system-config-printer", "skanlite",
+    "cups", "system-config-printer", "simple-scan",
 ]
 
 # Security — installforge enables ufw with default-deny incoming
 security = ["ufw"]
 
 # The KognogOS look — system-wide theme packages (chaotic-aur); the color
-# scheme + config ship via /etc/skel (scripts/export-plasma.py)
+# scheme + config are written by hypeForge at the first login
 theming = [
-    "candy-icons-git",              # icon theme
-    # cursors: breeze_cursors (ships with Plasma) — Javier 2026-07-31
+    "candy-icons-git", "papirus-icon-theme",   # app icons; the panels' one-colour icons
+    "catppuccin-cursors-mocha",                # mouse pointer of the default look (the Linux Rice, D-78)
 ]
 
-# Audio + universal media player
+# Audio (the player, mpv, is in apps)
 audio = [
     "pipewire", "pipewire-pulse", "pipewire-alsa",
     "wireplumber",
-    "vlc",
 ]
 
 # Network + Bluetooth
@@ -98,8 +104,9 @@ terminal = [
 
 # KognogOS in-house suite
 kognog_suite = [
-    "nog", "grubforge", "alacrittyforge",
-    # "nogforge",   # coming soon
+    "nog", "nogforge", "grubforge", "alacrittyforge", "sudoforge", "nightforge", "displayforge",
+    "workspaceforge", "windowforge", "themeforge", "defaultappsforge",
+    # bitlaforge is offered in installForge, not pre-selected (Javier, 2026-10-22)
 ]
 
 # AUR helper
@@ -129,7 +136,7 @@ utilities = [
     "fastfetch",
 ]
 
-# Web shortcuts — installed as .desktop entries in the KDE app launcher
+# Web shortcuts — installed as .desktop entries for the launcher
 web_shortcuts = ["claude.ai", "web.whatsapp.com"]
 
 # Extra pacman repositories enabled in /etc/pacman.conf
@@ -165,7 +172,7 @@ adds = [
     "thunderbird",
     "xournalpp",            # PDF annotation
 
-    # Media consumption (VLC is in Basic)
+    # Media consumption (mpv is in Basic)
     "elisa", "spotify",
 
     # Creative

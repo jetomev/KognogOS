@@ -1,8 +1,0 @@
-{
-    "KPlugin": {
-        "Id": "KognogSemi",
-        "Name": "KognogOS Semi",
-        "License": "GPL-3.0-or-later",
-        "Authors": [{ "Name": "Javier (jetomev)" }]
-    }
-}

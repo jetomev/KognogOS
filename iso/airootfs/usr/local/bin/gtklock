@@ -1,0 +1,5 @@
+#!/bin/sh
+# Live disc only (F-17, Javier: "the live disk should not have lock screen usable or active"). The live user is
+# never locked out; anybody else gets the real lock. kognog-install takes this file out of the installed system.
+[ "$(id -un)" = liveuser ] && exit 0
+exec /usr/bin/gtklock "$@"

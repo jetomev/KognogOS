@@ -1,4 +1,5 @@
 Welcome to KognogOS — Semi-Rolling | Tier-Aware (live session).
 
 Not all updates are equal — tier-aware Arch, powered by nog.
-This is the Phase 2 preview ISO: live desktop only, no installer yet.
+The desktop is hypeForge on Sway. To install onto a whole disk, which erases it:
+  sudo kognog-install

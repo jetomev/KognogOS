@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # NOTE (2026-10-06): written for the first hypeForge disc (Hyprland, retired 2026-10-05) and
 # saved onto main when that branch was deleted (tag archive/hypeforge-edition-hyprland).
-# Desktop-agnostic except the login step (SDDM, below): the Sway login screen is not chosen
-# yet. Issue #2.
+# Since 2026-12-26 it installs the Sway disc (#13); the login screen is SDDM with KognogOS's greeter.
 # kognog-install — install KognogOS from the live disc onto one whole disk.
 #
 #   sudo kognog-install /dev/vda
@@ -43,7 +42,7 @@ findmnt -rno SOURCE | grep -q "^$DISK" && die "$DISK is in use (mounted)"
 
 # 2 · Questions --------------------------------------------------------------------------
 say "About you and this computer"
-USERNAME=$(ask "User name (lower case)" "javier")
+USERNAME=$(ask "User name (lower case)" "user")
 [[ $USERNAME =~ ^[a-z_][a-z0-9_-]*$ ]] || die "a user name is lower-case letters, digits, - and _"
 FULLNAME=$(ask "Full name" "$USERNAME")
 HOST=$(ask "Computer name" "kognogos")
@@ -179,8 +178,10 @@ grub-mkconfig -o /boot/grub/grub.cfg
 
 # Login: KognogOS's own SDDM greeter (D-38), without the disc's auto-login.
 rm -f /etc/sddm.conf.d/autologin.conf
+# ... and with a lock screen: the disc's stand-in goes, the real gtklock answers (F-17).
+rm -f /usr/local/bin/gtklock
 
-# The user. /etc/skel already holds the hypeForge desktop and the KognogOS shell.
+# The user. /etc/skel holds the KognogOS shell; hypeForge fills in the desktop at the first login.
 useradd -m -G wheel -s /usr/bin/fish -c "$FULLNAME" "$USERNAME"
 echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/20-wheel
 chmod 440 /etc/sudoers.d/20-wheel

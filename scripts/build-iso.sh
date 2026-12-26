@@ -11,13 +11,15 @@
 #   config/sudoers-kognog -> airootfs/etc/sudoers.d/10-kognog
 #   wallpapers + emblem   -> airootfs/usr/share/... (mirrors install-look.sh)
 #
-# Work dir lives ON DISK under iso/work (NOT /tmp — it's a 16G tmpfs and a
-# Plasma airootfs would eat it). iso/work + iso/out are gitignored.
+# Work dir lives ON DISK under iso/work (NOT /tmp — it's a 16G tmpfs and the
+# system being built would eat it). iso/work + iso/out are gitignored.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 ISO="$REPO/iso"
 AIR="$ISO/airootfs"
+# Started without a terminal (from a chat): the password comes through sudoForge's box.
+SUDO=(sudo); [[ -t 0 ]] || SUDO=(sudo -A -k)
 DEFAULT_WP="KognogOS Semi - Logo Catppuccin Mocha.png"
 
 [[ -f "$ISO/local-repo/kognog-local.db.tar.gz" ]] || {
@@ -34,8 +36,9 @@ cp -r "$REPO/skel" "$AIR/home/liveuser"
 # references swap to Brave (installed systems keep Chrome — installforge
 # fetches it with consent).
 for d in "$AIR/etc/skel" "$AIR/home/liveuser"; do
-    sed -i 's/google-chrome.desktop/brave-browser.desktop/g' \
-        "$d/.config/mimeapps.list" "$d/.config/kdeglobals"
+    # one source for the greeting: the copy in skel had gone stale (found 2026-12-26)
+    cp "$REPO/config/sysinfo.py" "$d/.config/fish/sysinfo.py"
+    sed -i 's/google-chrome.desktop/brave-browser.desktop/g' "$d/.config/mimeapps.list"
 done
 
 echo "==> staging system configs"
@@ -53,19 +56,7 @@ cp "$REPO/config/nanorc"         "$AIR/etc/nanorc"
 cp "$REPO/config/sudoers-kognog" "$AIR/etc/sudoers.d/10-kognog"
 
 echo "==> staging the look"
-PKG="$AIR/usr/share/wallpapers/KognogSemi"
-mkdir -p "$PKG/contents/images" "$AIR/usr/share/wallpapers/kognog" "$AIR/usr/share/pixmaps"
-cp "$REPO/assets/wallpapers/$DEFAULT_WP" "$PKG/contents/images/3840x2160.png"
-cat > "$PKG/metadata.json" <<'EOF'
-{
-    "KPlugin": {
-        "Id": "KognogSemi",
-        "Name": "KognogOS Semi",
-        "License": "GPL-3.0-or-later",
-        "Authors": [{ "Name": "Javier (jetomev)" }]
-    }
-}
-EOF
+mkdir -p "$AIR/usr/share/wallpapers/kognog" "$AIR/usr/share/pixmaps"
 cp "$REPO/assets/wallpapers/"*.png "$AIR/usr/share/wallpapers/kognog/"
 cp "$REPO/assets/wallpapers/$DEFAULT_WP" "$AIR/usr/share/wallpapers/kognog/default.png"
 cp "$REPO/assets/icons/kognogos.png" "$AIR/usr/share/pixmaps/kognogos.png"
@@ -97,16 +88,19 @@ echo "==> building ISO (sudo mkarchiso)"
 # filesystem (--one-file-system).
 if findmnt -rno TARGET | grep -q "^$ISO/work/"; then
     echo "==> detaching filesystems left attached under $ISO/work"
-    findmnt -rno TARGET | grep "^$ISO/work/" | sort -r | xargs -r -d '\n' sudo umount -R
+    findmnt -rno TARGET | grep "^$ISO/work/" | sort -r | xargs -r -d '\n' "${SUDO[@]}" umount -R
 fi
 if findmnt -rno TARGET | grep -q "^$ISO/work/"; then
     echo "!! something is still attached under $ISO/work; not deleting anything:" >&2
     findmnt -rno TARGET | grep "^$ISO/work/" >&2
     exit 1
 fi
-sudo rm -rf --one-file-system "$ISO/work"
+[[ ! -e "$ISO/work" ]] || "${SUDO[@]}" rm -rf --one-file-system "$ISO/work"
 mkdir -p "$ISO/work" "$ISO/out"
-sudo rm -f "$ISO/out/"kognogos-*.iso
-sudo mkarchiso -v -w "$ISO/work" -o "$ISO/out" "$ISO"
+! compgen -G "$ISO/out/kognogos-*.iso" >/dev/null || "${SUDO[@]}" rm -f "$ISO/out/"kognogos-*.iso
+# The package shelf is this checkout's own, wherever it lives; pacman needs its full path.
+CONF="$ISO/work.pacman.conf"
+sed "s|@LOCAL_REPO@|file://$ISO/local-repo|" "$ISO/pacman.conf" > "$CONF"
+"${SUDO[@]}" mkarchiso -v -C "$CONF" -w "$ISO/work" -o "$ISO/out" "$ISO"
 echo
 ls -lh "$ISO/out/"

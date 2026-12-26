@@ -131,20 +131,47 @@ xl2tpd
 zsh
 
 # ── KognogOS live desktop ────────────────────────────────────────────────
-plasma-meta
+# hypeForge brings its own needs along (forge-suite: hypeforge/docs/PACKAGING.md)
+hypeforge
+sway-hypeforge
 sddm
-nemo
-dolphin
-konsole
-kate
-okular
-gwenview
-ark
-kcalc
+kwallet-pam
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+xorg-xwayland
+qt5-wayland
+qt6-wayland
+brightnessctl
+ddcutil
+btop
+# the Forge apps
+sudoforge
+nightforge
+displayforge
+workspaceforge
+windowforge
+themeforge
+defaultappsforge
+nogforge
+# the Basic apps (Javier's picks, 2026-10-27); Chrome comes with the install, never on the disc
+thunar
+thunar-archive-plugin
+thunar-volman
+tumbler
+gvfs
+imv
+mpv
+mousepad
+zathura
+zathura-pdf-mupdf
+xarchiver
+bluez
+bluez-utils
 ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols
 noto-fonts
 noto-fonts-emoji
+papirus-icon-theme
 ttf-liberation
 candy-icons-git
 catppuccin-cursors-mocha
@@ -152,7 +179,6 @@ pipewire
 pipewire-pulse
 pipewire-alsa
 wireplumber
-vlc
 networkmanager
 alacritty
 fish
@@ -167,7 +193,6 @@ fresh-editor-bin
 # pre-ticks Chrome for the installed system and fetches it during the install (#14)
 brave-bin
 git
-nano
 htop
 fastfetch
 chaotic-keyring
@@ -215,7 +240,6 @@ game-devices-udev
 obs-studio
 neovim
 vscodium
-tmux
 lazygit
 github-cli
 git-delta

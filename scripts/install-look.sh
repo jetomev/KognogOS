@@ -69,10 +69,10 @@ install -m644 "$REPO/iso/airootfs/usr/share/plymouth/themes/kognog/"* \
 
 SPLASH=/usr/share/plasma/look-and-feel/org.kognogos.splash
 install -d "$SPLASH/contents/splash/images"
-install -m644 "$REPO/iso/airootfs/usr/share/plasma/look-and-feel/org.kognogos.splash/metadata.json" "$SPLASH/"
-install -m644 "$REPO/iso/airootfs/usr/share/plasma/look-and-feel/org.kognogos.splash/contents/splash/Splash.qml" \
+install -m644 "$REPO/assets/plasma-splash/org.kognogos.splash/metadata.json" "$SPLASH/"
+install -m644 "$REPO/assets/plasma-splash/org.kognogos.splash/contents/splash/Splash.qml" \
     "$SPLASH/contents/splash/"
-install -m644 "$REPO/iso/airootfs/usr/share/plasma/look-and-feel/org.kognogos.splash/contents/splash/images/"* \
+install -m644 "$REPO/assets/plasma-splash/org.kognogos.splash/contents/splash/images/"* \
     "$SPLASH/contents/splash/images/"
 
 # The SDDM greeter. Installed, not activated -- same boundary as above.
