@@ -7,3 +7,7 @@ iso/chroot/
 # Old install discs set aside before a new build (11-11): 5.7 GB each, kept on this computer, never in git
 iso/keep-*/
 iso/work.pacman.conf
+
+# Copies the build stages from installer/ and assets/ (the originals are tracked there)
+iso/airootfs/usr/local/bin/kognog-install
+iso/airootfs/usr/share/kognog/grub-theme/

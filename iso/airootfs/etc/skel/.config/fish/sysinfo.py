@@ -44,6 +44,19 @@ from rich.text import Text
 
 console = Console()
 
+# ── text console (#8) ─────────────────────────────────────────────────────────
+# On a plain text console (TERM=linux) the font holds ~256 characters and 16 colours:
+# Nerd Font icons, emoji, "●", "…" and "—" draw as boxes. There the greeting swaps just
+# those for characters that font has; the emblem and the bars stay, so it looks like the
+# desktop's (Javier's test, Fri 12/04/2026: keep the look, lose the boxes).
+CONSOLE = os.environ.get("TERM") == "linux"
+ICON     = "▲ " if CONSOLE else "\U000F0DBC"   # md-chevron_triple_up on the desktop
+DOT      = "• " if CONSOLE else "● "
+ELLIPSIS = "..." if CONSOLE else "…"
+DASH     = "-" if CONSOLE else "—"
+SEP      = "  ·  "                         # the console font has "·"
+WIZARD   = "" if CONSOLE else " 🧙"
+
 # ── palette ───────────────────────────────────────────────────────────────────
 # The terminal's own colours, by name — never fixed hex values — so the greeting follows the
 # theme in use: Catppuccin Mocha's hex values were unreadable on hypeForge's light themes
@@ -260,13 +273,13 @@ def clamp(value, width):
     """Hard cap, because '{:<n}' is a MINIMUM -- an over-long value used to
     shove the whole right-hand column sideways."""
     value = value or "N/A"
-    return value if len(value) <= width else value[: width - 1] + "…"
+    return value if len(value) <= width else value[: width - len(ELLIPSIS)] + ELLIPSIS
 
 
 def status_line(snap):
     """Colour comes from the snapshot's level; see update-check for the rule."""
     if snap is None:
-        return (FAINT, "Update status unknown — is kognog-updates.timer enabled?", "")
+        return (FAINT, f"Update status unknown {DASH} is kognog-updates.timer enabled?", "")
 
     level, count = snap.get("level"), snap.get("count", 0)
     ready = snap.get("ready") or []
@@ -310,7 +323,7 @@ def status_line(snap):
         detail.append(f"checked {int(age_h // 24)}d ago")
 
     return ({"green": GREEN, "red": RED}.get(level, YELLOW), text,
-            "  ·  ".join(detail))
+            SEP.join(detail))
 
 
 def main():
@@ -349,7 +362,7 @@ def main():
     ]
 
     title = Text()
-    title.append("\U000F0DBC", style=f"bold {WHITE}")      # md-chevron_triple_up
+    title.append(ICON, style=f"bold {WHITE}")
     title.append("KognogOS", style=f"bold {VALUE}")
 
     block = [title,
@@ -386,7 +399,7 @@ def main():
     # right edge. Sitting at the margin also reads as "below the table",
     # which is where they belong.
     pad = "  "
-    # Four columns: past the two-space margin and past the "● ". Everything
+    # Four columns: past the two-space margin and past the dot. Everything
     # under the headline hangs from the headline's own text, so the block
     # reads as one paragraph.
     sub = pad + "  "
@@ -399,7 +412,7 @@ def main():
     lines = textwrap.wrap(text, width=max(20, width - len(sub))) or [text]
 
     status = Text(f"\n{pad}")
-    status.append("● ", style=color)
+    status.append(DOT, style=color)
     status.append(lines[0], style=VALUE)
     console.print(status)
     for extra in lines[1:]:
@@ -427,12 +440,12 @@ def main():
     welcome = Text(f"\n{pad}")
     welcome.append("Welcome ", style=GREEN)
     welcome.append(getpass.getuser(), style=f"bold {PINK}")
-    welcome.append(", let's rock this session! 🧙\n", style=GREEN)
+    welcome.append(f", let's rock this session!{WIZARD}\n", style=GREEN)
     # Live disc only (hypeForge F-17): say the live password, and how to install.
     if getpass.getuser() == "liveuser":
         welcome.append(f"{pad}Live session: the password is ", style=FAINT)
         welcome.append("live", style=f"bold {PINK}")
-        welcome.append(" · install with ", style=FAINT)
+        welcome.append(f"{SEP.strip() and ' ' + SEP.strip() + ' '}install with ", style=FAINT)
         welcome.append("sudo kognog-install /dev/<disk>", style=f"bold {PINK}")
         welcome.append("\n")
     console.print(welcome)

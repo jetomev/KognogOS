@@ -173,7 +173,13 @@ packages = [
 [tier2]
 manual_signoff = false
 packages = [
-    # KDE Plasma desktop
+    # hypeForge on Sway, the desktop KognogOS ships (sway-hypeforge fits one Sway
+    # exactly, so the two and wlroots move together)
+    "hypeforge", "sway-hypeforge", "sway", "wlroots0.20",
+    "waybar", "mako", "fuzzel", "gtklock", "swayidle",
+    "xdg-desktop-portal", "xdg-desktop-portal-wlr", "xdg-desktop-portal-gtk",
+
+    # KDE Plasma desktop (not on the disc; pinned for anybody who adds it)
     "plasma-meta", "plasma-desktop", "sddm",
     "dolphin", "konsole", "kate",
     "okular",                           # universal PDF viewer, daily use
@@ -211,7 +217,9 @@ packages = [
     "pacman-contrib",                   # checkupdates (nog dependency)
 
     # KognogOS Forge suite
-    "nog", "grubforge", "alacrittyforge",
+    "nog", "grubforge", "alacrittyforge", "python-forgekit",
+    "nogforge", "sudoforge", "nightforge", "displayforge", "workspaceforge",
+    "windowforge", "themeforge", "defaultappsforge", "bitlaforge",
 
     # Default terminal stack
     "alacritty", "fish",
