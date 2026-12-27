@@ -36,10 +36,11 @@
 - [x] `iso/packages.x86_64` lists `nano` and `tmux` twice (harmless; found 2026-10-05) — remove the repeats (done with the Sway disc, 2026-12-26)
 - [ ] **The disc for the Sway path (#13): built, tested in a virtual machine, and merged into main (`3e8a54c`, 2026-12-26).** Nothing released yet. Javier's go: Sat 12/26/2026. The disc built that day starts into hypeForge, installs with nothing fixed by hand, and passed its first login: normal desktop picked, lock screen, sudoForge's password box, nogForge, update check, no failed services. The fonts, the `build-iso.sh` path, the nano/tmux repeats and #11 were seen good in the build. **Not proven:** a real computer, any NVIDIA computer. Left to do:
   - [ ] Broadcom Wi-Fi: `broadcom-wl-dkms` can't build its driver, because `linux-headers` is not on the disc's list
-  - [ ] NVIDIA: `nvidia-utils` on the disc may switch off the open driver with nothing in its place (a guess from reading; try it on a real NVIDIA computer)
+  - [ ] NVIDIA: `nvidia-utils` no longer comes onto the disc (Steam and the 32-bit pieces brought it), so the guess that it switches off the open driver should be moot; try it on a real NVIDIA computer
   - [ ] hypeforge, sway-hypeforge and themeforge get no updates until KognogOS has its own package source
   - [ ] `sudo -A` needs `sudoforge setup` at first start (welcomeForge)
-  - [ ] waiting for Javier: which apps the disc carries (elisa and kdenlive are KDE's, simple-scan is GNOME's; claude-desktop, discord, obsidian and steam against "no app is bundled in the ISO")
+  - [ ] **The disc is only the system; the apps come with the edition** (Javier, 2026-12-26: *"Remember we have different install versions with pre selected packages to install. If we are creating a disk with just the OS install, the yes."*). Built on `feat/13-os-only-disc`: the showcase apps are off the disc (5.1 to 1.9 GB of packages), the installer asks Basic or Work, shows the apps ticked, offers the free swaps and downloads the result (`installer/tui/kognog-apps.py`; check: `scripts/check-13-apps.sh`). Steam is offered unticked, since Gaming is not in 1.0
+  - [ ] The installer leaves out three of Basic's groups for now: `linux-lts` and headers, the graphics drivers, and the firewall (README says it is on by default)
   - [ ] `scripts/export-plasma.py` would put KDE's files back: retire it
 
 
