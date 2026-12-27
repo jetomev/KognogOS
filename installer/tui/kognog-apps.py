@@ -4,15 +4,41 @@
     kognog-apps.py ask  PROFILES OUT      ask on screen, write the packages to OUT (one per line)
     kognog-apps.py list PROFILES EDITION  print an edition's packages with every default kept
 
-The disc carries only the operating system and the Basic apps. Everything asked here is
+The graphics drivers follow the cards in this computer. The disc carries only the operating system and the Basic apps. Everything asked here is
 downloaded during the install (kognog-install.sh), so nothing on the list is on the disc.
 """
+import os
 import sys
 import tomllib
+from pathlib import Path
+
+PCI = Path(os.environ.get("KOGNOG_PCI", "/sys/bus/pci/devices"))    # the check points it at made-up cards
 
 
 def unique(items):
     return list(dict.fromkeys(items))
+
+
+def cards():
+    """The driver lists this computer's graphics cards need (profiles.toml, graphics_*)."""
+    found = []
+    for dev in sorted(PCI.glob("*")):
+        try:
+            kind, vendor, model = (int((dev / f).read_text(), 16) for f in ("class", "vendor", "device"))
+        except (OSError, ValueError):
+            continue
+        if kind >> 16 != 0x03:          # 03: display
+            continue
+        if vendor == 0x1002:
+            found.append("amd")
+        elif vendor == 0x8086:
+            found.append("intel")
+        elif vendor == 0x10DE and model >= 0x1E00:      # Turing and newer
+            found.append("nvidia")
+        elif vendor == 0x10DE and model >= 0x1340:      # Maxwell to Volta
+            found.append("nvidia_older")
+    # One computer runs one NVIDIA driver; the newer card gets it.
+    return [c for c in unique(found) if not (c == "nvidia_older" and "nvidia" in found)]
 
 
 class Editions:
@@ -36,17 +62,21 @@ class Editions:
             ticks.setdefault(app, app in self.basic["printing"])
         return ticks
 
-    def packages(self, edition, chosen):
-        """Everything the install must end up with: Basic's groups, plus the chosen apps."""
+    def packages(self, edition, chosen, cards=()):
+        """Everything the install must end up with: Basic's groups, the cards' drivers, the chosen apps."""
         shown = set(self.picks(edition))
-        skip = {*self.ask["skip_groups"], "description", "web_shortcuts", "extra_repos"}
+        skip = {"description", "web_shortcuts", "extra_repos"}
         core = []
         for group, value in self.basic.items():
-            if group not in skip and not group.startswith("microcode"):
+            if group not in skip and not group.startswith(("microcode", "graphics_")):
                 core += value if isinstance(value, list) else [value]
         out = [a for a in core if a not in shown]
+        for card in cards:
+            out += self.basic[f"graphics_{card}"]
         for app in chosen:
             out += [app, *self.ask["with"].get(app, [])]
+            for card in cards:
+                out += self.ask.get(f"with_{card}", {}).get(app, [])
         return unique(out)
 
 
@@ -103,7 +133,10 @@ def ask(ed):
             if n:
                 chosen.append(swaps[n - 1])
     print("\nTo be installed: " + (", ".join(ed.label(a).split(":")[0] for a in chosen) or "no extra apps"))
-    return ed.packages(edition, chosen)
+    found = cards()
+    names = {"amd": "AMD", "intel": "Intel", "nvidia": "NVIDIA", "nvidia_older": "NVIDIA (older card, older driver)"}
+    print("Graphics drivers for: " + (", ".join(names[c] for c in found) or "no card it knows; the general ones"))
+    return ed.packages(edition, chosen, found)
 
 
 def main(argv):

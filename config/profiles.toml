@@ -16,7 +16,7 @@ description = "Core KognogOS — what every edition includes"
 # Kernel + boot
 base = [
     "linux", "linux-lts",
-    "linux-headers", "linux-lts-headers",   # required for nvidia-open-dkms
+    "linux-headers", "linux-lts-headers",   # drivers built on the computer (NVIDIA, some Wi-Fi) need them
     "linux-firmware",
     "systemd", "glibc", "base", "base-devel",
     "mkinitcpio", "grub", "efibootmgr",
@@ -26,15 +26,21 @@ base = [
 microcode_intel = "intel-ucode"
 microcode_amd = "amd-ucode"
 
-# Display + graphics (unconditional across all editions)
-#   nvidia-open-dkms is Nvidia's recommended module for Turing (RTX 20xx)
-#   and newer. Users on pre-Turing hardware can swap to nvidia-580xx-dkms from chaotic-aur (pre-Turing legacy branches live there now).
-graphics = [
-    "mesa", "vulkan-radeon", "vulkan-intel",
-    "vulkan-icd-loader", "vulkan-mesa-layers",
+# Graphics: the first list is for every computer; the installer adds the one for each card it finds.
+graphics = ["mesa", "vulkan-icd-loader", "vulkan-mesa-layers"]
+graphics_amd = ["vulkan-radeon"]
+graphics_intel = ["vulkan-intel"]
+#   nvidia-open-dkms is Nvidia's recommended module for Turing (GTX 16xx, RTX 20xx) and newer.
+graphics_nvidia = [
     "nvidia-open-dkms", "nvidia-utils", "nvidia-settings",
     "egl-wayland", "egl-gbm",                # Wayland on Nvidia
     "libva-nvidia-driver",                   # hardware video decode
+]
+#   Maxwell to Volta (GTX 750 to 10xx): the older driver, from chaotic-aur. Cards older than that
+#   keep the kernel's own driver (nouveau).
+graphics_nvidia_older = [
+    "nvidia-580xx-dkms", "nvidia-580xx-utils", "nvidia-580xx-settings",
+    "egl-wayland", "egl-gbm", "libva-nvidia-driver",
 ]
 
 # The desktop: hypeForge on Sway (KognogOS is Sway only, no KDE or GNOME pieces: hypeForge D-56).
@@ -74,7 +80,7 @@ printing = [
     "cups", "system-config-printer", "simple-scan",
 ]
 
-# Security — installforge enables ufw with default-deny incoming
+# Security — the firewall, on the disc; the installer switches it on (nothing comes in unless asked for)
 security = ["ufw"]
 
 # The KognogOS look — system-wide theme packages (chaotic-aur); the color
@@ -150,13 +156,15 @@ extra_repos = ["chaotic-aur"]
 editions = ["basic", "work"]            # what 1.0 ships; the others join during 2027
 # Apps every edition offers. An edition that lists one has it ticked; otherwise it is there, unticked.
 offered = ["simple-scan", "elisa", "kdenlive", "discord", "obsidian", "steam"]
-# Basic's groups the install leaves alone: the kernel and drivers are the installer's own step,
-# and the firewall needs rules, not just the package.
-skip_groups = ["base", "graphics", "security"]
 
 # Packages that need others named with them (otherwise pacman picks a driver by itself).
 [installer.with]
 steam = ["lib32-mesa", "lib32-vulkan-radeon", "lib32-vulkan-intel"]
+# ... and what Steam needs on top when the computer has an NVIDIA card.
+[installer.with_nvidia]
+steam = ["lib32-nvidia-utils"]
+[installer.with_nvidia_older]
+steam = ["lib32-nvidia-580xx-utils"]
 
 # Names and a few plain words for the list on screen.
 [installer.labels]

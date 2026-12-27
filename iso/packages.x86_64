@@ -146,6 +146,7 @@ ddcutil
 btop
 # the Forge apps
 sudoforge
+ufw
 nightforge
 displayforge
 workspaceforge

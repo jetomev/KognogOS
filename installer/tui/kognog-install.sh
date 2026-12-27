@@ -4,6 +4,7 @@
 # Since 2026-12-26 it installs the Sway disc (#13); the login screen is SDDM with KognogOS's greeter.
 # kognog-install — install KognogOS from the live disc onto one whole disk.
 #
+#   sudo kognog-install              shows the disks, changes nothing
 #   sudo kognog-install /dev/vda
 #
 # The first, small version of KognogOS's installer (issue #2), written for the
@@ -40,9 +41,12 @@ echo "kognog-install started $(date)"
 [[ $EUID -eq 0 ]]                || die "run it with sudo"
 [[ -d $LIVE/usr ]]               || die "this only runs from the KognogOS live disc"
 [[ -d /sys/firmware/efi ]]       || die "this computer did not start in UEFI mode; this version needs UEFI"
+disks() { lsblk -dpno NAME,SIZE,TYPE,MODEL,SERIAL | awk '$3 == "disk" && $1 !~ /zram|ram/'; }
 DISK="${1:-}"
-[[ -b $DISK ]]                   || { lsblk -dpno NAME,SIZE,MODEL | grep -v loop; die "usage: kognog-install /dev/<disk>"; }
-findmnt -rno SOURCE | grep -q "^$DISK" && die "$DISK is in use (mounted)"
+[[ -b $DISK ]]                   || { say "The disks in this computer"; disks; die "say which one: kognog-install /dev/<disk>"; }
+DISK=$(realpath "$DISK")                # a lasting name (/dev/disk/by-id/...) works too: vda, nvme0n1 can swap between starts
+[[ $(lsblk -dno TYPE "$DISK") == disk ]] || die "$DISK is not a whole disk"
+[[ -z $(lsblk -no MOUNTPOINTS "$DISK" | tr -d '[:space:]') ]] || die "$DISK is in use"
 
 # 2 · Questions --------------------------------------------------------------------------
 say "About you and this computer"
@@ -61,8 +65,34 @@ if ! curl -fsS --max-time 15 -o /dev/null https://archlinux.org; then
     [[ $(ask "Go on without them? (yes/no)" "no") == yes ]] || die "stopped; nothing was changed. Connect (nmtui does Wi-Fi) and start again"
 fi
 
+# Another system's entry in the computer's start-up list (a hard disk's, not this disk's own old one).
+OWN=$(lsblk -lnpo PARTUUID "$DISK" | grep . || true)
+OTHERS=$(efibootmgr | grep -E '^Boot[0-9A-Fa-f]{4}' | grep -F 'HD(' | grep -viFf <(echo "${OWN:-none}") || true)
+FIRST=yes
+if [[ -n $OTHERS ]]; then
+    say "This computer already starts something else"
+    sed -E 's/^Boot[0-9A-Fa-f]{4}\*? +/  /; s/\t.*//' <<<"$OTHERS"
+    echo "yes: the computer starts this KognogOS first from now on."
+    echo "no:  its start-up list is left alone. You start this KognogOS from the other system's menu or the computer's own start-up menu."
+    until FIRST=$(ask "Start this KognogOS first? (yes/no)" "yes"); [[ $FIRST == yes || $FIRST == no ]]; do echo "yes or no, please."; done
+fi
+# grub-install takes out every start-up entry whose line has the name it is given, so a second
+# KognogOS on the computer needs a name of its own, or the first one stops starting.
+BOOTID=KognogOS; n=2
+while grep -qiF "$BOOTID" <<<"$OTHERS" && [[ $FIRST == yes ]]; do BOOTID="KognogOS-$n"; n=$((n+1)); done
+
 say "The disk"
-lsblk -po NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS "$DISK"
+echo "All the disks in this computer:"
+disks
+echo
+echo "The one to erase: $DISK, $(lsblk -dno SIZE "$DISK" | xargs), $(lsblk -dno MODEL,SERIAL "$DISK" | xargs)"
+HOLDS=$(wipefs --no-act --noheadings "$DISK" 2>/dev/null || echo unreadable)
+if [[ -n $HOLDS || $(lsblk -no NAME "$DISK" | wc -l) -gt 1 ]]; then
+    printf '\033[1;31m!! THIS DISK IS NOT EMPTY. It holds:\033[0m\n'
+    lsblk -po NAME,SIZE,FSTYPE,LABEL,PARTTYPENAME "$DISK"
+else
+    echo "It looks empty: no partitions and no file system on it."
+fi
 echo
 echo "EVERYTHING on $DISK will be erased."
 read -r -p "Type the disk's name ($DISK or ${DISK#/dev/}) to go ahead, anything else stops: " CONFIRM
@@ -161,15 +191,6 @@ cat > /etc/mkinitcpio.conf.d/kognog.conf <<'EOF'
 # KognogOS: the splash (plymouth) right after base + udev.
 HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)
 EOF
-# NVIDIA (#2, step 4): with the nvidia driver installed, the splash only paints if the
-# driver loads early, in the initramfs, with modesetting on. Asks for the driver itself:
-# nvidia-utils alone proves nothing (Steam and Sway's libraries bring it), and naming a driver
-# that isn't there makes mkinitcpio fail, which stopped the install (#13, 2026-12-26).
-NVIDIA_CMD=""
-if modinfo -k $KVER nvidia >/dev/null 2>&1; then
-    echo 'MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)' > /etc/mkinitcpio.conf.d/kognog-nvidia.conf
-    NVIDIA_CMD=" nvidia_drm.modeset=1 nvidia_drm.fbdev=1"
-fi
 for p in mkinitcpio-archiso archinstall clonezilla cloud-init livecd-sounds; do
     pacman -Q \$p >/dev/null 2>&1 && pacman -Rns --noconfirm \$p || true
 done
@@ -180,13 +201,16 @@ mkinitcpio -P
 # GRUB, with the KognogOS theme and the splash on the kernel line (F-1).
 install -d /boot/grub/themes
 cp -r /usr/share/kognog/grub-theme/kognogos /boot/grub/themes/
-sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="KognogOS"/; s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3'"\$NVIDIA_CMD"'"/' /etc/default/grub
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="KognogOS"/; s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3"/' /etc/default/grub
 sed -i 's|^#\?GRUB_THEME=.*|GRUB_THEME="/boot/grub/themes/kognogos/theme.txt"|; s|^#\?GRUB_GFXMODE=.*|GRUB_GFXMODE=auto|' /etc/default/grub
 grep -q '^GRUB_THEME=' /etc/default/grub || echo 'GRUB_THEME="/boot/grub/themes/kognogos/theme.txt"' >> /etc/default/grub
 # GRUB 2.16 lists every firmware boot entry as "(EFI BootNext)" (DVD drive, shell,
 # firmware apps). KognogOS's menu shows systems, not firmware plumbing (F-19).
 grep -q '^GRUB_DISABLE_BOOTNEXT=' /etc/default/grub || echo 'GRUB_DISABLE_BOOTNEXT=true' >> /etc/default/grub
-grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=KognogOS
+# The everyday kernel starts by default; GRUB alone would put linux-lts, the backup, first.
+grep -q '^GRUB_TOP_LEVEL=' /etc/default/grub || echo 'GRUB_TOP_LEVEL="/boot/vmlinuz-linux"' >> /etc/default/grub
+[[ $FIRST == yes ]] && LIST="" || LIST=--no-nvram
+grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=$BOOTID \$LIST
 # Also the standard fallback copy, EFI/BOOT/BOOTX64.EFI (F-18): firmware always looks
 # there, so the system still starts when the firmware's own boot list is reset or lost
 # (a BIOS update, a CMOS reset, some VMs). Found when the VM lost its KognogOS entry.
@@ -203,7 +227,12 @@ chown sddm:sddm /var/lib/sddm/state.conf
 # ... and with a lock screen: the disc's stand-in goes, the real gtklock answers (F-17).
 rm -f /usr/local/bin/gtklock
 
-# The edition's apps (#13, #14). The system already starts by itself at this point, so a failed
+# The Broadcom Wi-Fi driver only stays on a computer with such a card: it is built for every kernel.
+grep -qs 0x14e4 \$(grep -ls '^0x0280' /sys/bus/pci/devices/*/class | sed 's/class\$/vendor/') /dev/null \\
+    || pacman -Rns --noconfirm broadcom-wl-dkms || true
+
+# The backup kernel, the graphics drivers and the edition's apps (#13, #14).
+# The system already starts by itself at this point, so a failed
 # download leaves a working computer and a list of what is missing, never a half install.
 missing() { grep -vxFf <(pacman -Qq) /root/kognog-packages.txt || true; }
 mapfile -t WANT < <(missing)
@@ -220,8 +249,29 @@ if ((\${#LEFT[@]})); then
     printf '%s\n' "\${LEFT[@]}" > /var/log/kognog-missing-apps.txt
     echo "WARNING: not installed: \${LEFT[*]} (also in /var/log/kognog-missing-apps.txt)"
 else
-    echo "the edition's apps: all installed"
+    echo "the kernels, drivers and the edition's apps: all installed"
 fi
+# NVIDIA (#2, step 4): the splash only paints if the driver loads early, in the initramfs, with
+# modesetting on. The driver itself must be there for every kernel: nvidia-utils alone proves
+# nothing, and switches the kernel's own driver off, so a driver that did not build is taken out.
+if pacman -Qq | grep -qxE 'nvidia-(open|580xx)-dkms'; then
+    BUILT=yes
+    for d in /usr/lib/modules/*/; do
+        [[ ! -e \$d/vmlinuz ]] || modinfo -k "\$(basename "\$d")" nvidia >/dev/null 2>&1 || BUILT=no
+    done
+    if [[ \$BUILT == yes ]]; then
+        # the ? lets a later kernel without the driver still get its start-up image
+        echo 'MODULES=(nvidia? nvidia_modeset? nvidia_uvm? nvidia_drm?)' > /etc/mkinitcpio.conf.d/kognog-nvidia.conf
+        sed -i '/^GRUB_CMDLINE_LINUX_DEFAULT=/s/"\$/ nvidia_drm.modeset=1 nvidia_drm.fbdev=1"/' /etc/default/grub
+        echo "NVIDIA driver: built for every kernel"
+    else
+        echo "WARNING: the NVIDIA driver could not be built, so the kernel's own driver (nouveau) is used."
+        pacman -Rns --noconfirm \$(pacman -Qq | grep -E '^(lib32-)?nvidia-|^libva-nvidia-driver\$') || true
+    fi
+fi
+# Start-up images and menu again, now with every kernel and driver that is there.
+mkinitcpio -P || echo "WARNING: a start-up image had errors, see above"
+grub-mkconfig -o /boot/grub/grub.cfg
 # The browser: Brave is the disc's own, and stays only when picked or when the picked one is not there.
 BROWSER=""; ENTRY=""
 for b in google-chrome:google-chrome firefox:firefox brave-bin:brave-browser; do
@@ -245,6 +295,12 @@ echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/20-wheel
 chmod 440 /etc/sudoers.d/20-wheel
 
 systemctl enable NetworkManager.service bluetooth.service sddm.service
+# Printing (cups starts when something prints; avahi finds printers on the network).
+systemctl enable cups.socket cups.path avahi-daemon.service
+# The firewall: nothing comes in unless this computer asked for it. Written by hand, because
+# "ufw enable" would load the rules into the disc's running system instead.
+sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+systemctl enable ufw.service
 # KognogOS's update check, on for every user (its preset file only counts when something applies it).
 systemctl --global enable kognog-updates.timer
 SETUP
@@ -262,6 +318,17 @@ for piece in plymouthd renderers/drm.so themes/kognog; do
 done
 
 say "Checks"
+for u in cups.socket avahi-daemon.service ufw.service; do
+    arch-chroot $MNT systemctl is-enabled "$u" >/dev/null 2>&1 && echo "$u: on" || echo "WARNING: $u is not on"
+done
+grep -q '^ENABLED=yes' $MNT/etc/ufw/ufw.conf && grep -q '^DEFAULT_INPUT_POLICY="DROP"' $MNT/etc/default/ufw \
+    && echo "firewall: on, nothing comes in unasked" || echo "WARNING: the firewall is not set"
+for k in linux linux-lts; do
+    [[ -s $MNT/boot/vmlinuz-$k && -s $MNT/boot/initramfs-$k.img ]] && grep -q "vmlinuz-$k " $MNT/boot/grub/grub.cfg \
+        && echo "kernel $k: in the start-up menu" || echo "WARNING: kernel $k is not in the start-up menu"
+done
+[[ $FIRST == no ]] && echo "start-up list: left alone" \
+    || { efibootmgr | grep -qE "\* $BOOTID[[:space:]]" && echo "start-up entry: $BOOTID" || echo "WARNING: no start-up entry $BOOTID"; }
 arch-chroot $MNT pacman -Q fakeroot base-devel >/dev/null 2>&1 && echo "fakeroot and base-devel: installed" || echo "WARNING: fakeroot or base-devel missing (#9, #11)"
 # Trusted, not just present: gpg marks a signed-and-trusted key f or u, a merely present one -.
 case "$(arch-chroot $MNT gpg --homedir /etc/pacman.d/gnupg --batch --with-colons --list-keys 32E1D2AB9380BFD6BFE3BC1EAC2A3407CC070F9E 2>/dev/null | grep '^pub:' | cut -d: -f2)" in
