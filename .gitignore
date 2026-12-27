@@ -10,4 +10,6 @@ iso/work.pacman.conf
 
 # Copies the build stages from installer/ and assets/ (the originals are tracked there)
 iso/airootfs/usr/local/bin/kognog-install
+iso/airootfs/usr/local/lib/kognog/
+iso/airootfs/usr/share/kognog/profiles.toml
 iso/airootfs/usr/share/kognog/grub-theme/

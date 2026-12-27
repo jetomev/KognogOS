@@ -1,6 +1,6 @@
-# /etc/nog/profiles.toml
+# config/profiles.toml (on the disc: /usr/share/kognog/profiles.toml)
 #
-# KognogOS edition definitions. installforge reads this at install time to
+# KognogOS edition definitions. The installer (installer/tui/kognog-apps.py) reads this at install time to
 # drive package selection (online install — packages come from the mirrors). Each edition extends [basic] with its own adds.
 #
 # Conditional entries (microcode, hardware-specific drivers) are resolved
@@ -69,7 +69,7 @@ fonts = [
 ]
 
 # Printing + scanning — basic infrastructure, every edition prints
-# (moved from Office, 2026-07-30 review)
+# (moved from Work, 2026-07-30 review)
 printing = [
     "cups", "system-config-printer", "simple-scan",
 ]
@@ -143,6 +143,48 @@ web_shortcuts = ["claude.ai", "web.whatsapp.com"]
 extra_repos = ["chaotic-aur"]
 
 # ─────────────────────────────────────────────────────────────────────────
+# INSTALLER — what the install asks
+# ─────────────────────────────────────────────────────────────────────────
+
+[installer]
+editions = ["basic", "work"]            # what 1.0 ships; the others join during 2027
+# Apps every edition offers. An edition that lists one has it ticked; otherwise it is there, unticked.
+offered = ["simple-scan", "elisa", "kdenlive", "discord", "obsidian", "steam"]
+# Basic's groups the install leaves alone: the kernel and drivers are the installer's own step,
+# and the firewall needs rules, not just the package.
+skip_groups = ["base", "graphics", "security"]
+
+# Packages that need others named with them (otherwise pacman picks a driver by itself).
+[installer.with]
+steam = ["lib32-mesa", "lib32-vulkan-radeon", "lib32-vulkan-intel"]
+
+# Names and a few plain words for the list on screen.
+[installer.labels]
+basic = "Basic: the system and its everyday apps"
+work = "Work: Basic plus office, creative and chat apps"
+google-chrome = "Google Chrome: web browser"
+brave-bin = "Brave: web browser"
+firefox = "Firefox: web browser"
+claude-desktop = "Claude Desktop: Claude in its own window"
+claude-code = "Claude Terminal: Claude Code, in the terminal"
+simple-scan = "Simple Scan: scanner"
+onlyoffice-bin = "OnlyOffice: documents, sheets, slides"
+obsidian = "Obsidian: notes"
+xournalpp = "Xournal++: write on PDFs"
+elisa = "Elisa: music player"
+strawberry = "Strawberry: music player"
+spotify = "Spotify: music streaming"
+gimp = "GIMP: photo editing"
+pinta = "Pinta: simple drawing"
+kdenlive = "Kdenlive: video editing"
+logseq-desktop = "Logseq: notes"
+discord = "Discord: voice and chat"
+vesktop = "Vesktop: Discord, free client"
+element-desktop = "Element: chat on Matrix"
+telegram-desktop = "Telegram: messages"
+steam = "Steam: games"
+
+# ─────────────────────────────────────────────────────────────────────────
 # PROPRIETARY apps + their offered FOSS swaps (Javier's installer flow,
 # 2026-07-30): installforge marks these in the app list; de-selecting one
 # offers the alternatives to pick as a replacement. Empty list = no
@@ -156,15 +198,15 @@ spotify = ["elisa", "strawberry"]
 discord = ["vesktop", "element-desktop"]      # vesktop = FOSS client, same service
 steam = []                                     # no equivalent; Lutris + Heroic remain
 visual-studio-code-bin = ["vscodium", "code"]
-obsidian = ["logseq-desktop-bin", "joplin-desktop"]
+obsidian = ["logseq-desktop"]                 # Joplin is in no repository the installer reads (2026-12-26)
 
 
 # ─────────────────────────────────────────────────────────────────────────
-# OFFICE — productivity, communication, creative, media consumption
+# WORK (the former Office) — productivity, communication, creative, media consumption
 # ─────────────────────────────────────────────────────────────────────────
 
-[office]
-description = "KognogOS Office — productivity, communication, creative"
+[work]
+description = "KognogOS Work — productivity, communication, creative"
 extends = "basic"
 adds = [
     # Productivity
@@ -222,7 +264,7 @@ adds = [
     # Streaming / recording
     "obs-studio",
 
-    # Voice chat during play (safe overlap with Office)
+    # Voice chat during play (safe overlap with Work)
     "discord",
 ]
 
@@ -265,12 +307,12 @@ adds = [
 
 
 # ─────────────────────────────────────────────────────────────────────────
-# FULL — everything (Basic + Office + Gaming + Development)
+# FULL — everything (Basic + Work + Gaming + Development)
 # ─────────────────────────────────────────────────────────────────────────
 
 [full]
-description = "KognogOS Full — Basic + Office + Gaming + Development"
+description = "KognogOS Full — Basic + Work + Gaming + Development"
 extends = "basic"
-includes = ["office", "gaming", "development"]
+includes = ["work", "gaming", "development"]
 # Installer merges the `adds` arrays from each included profile into a
 # deduplicated union. No separate `adds` list needed here.

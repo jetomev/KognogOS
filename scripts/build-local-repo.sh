@@ -17,7 +17,7 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$REPO/iso/local-repo"
 WORK="$(mktemp -d /tmp/kognog-localrepo.XXXX)"
 PKGS=(python-forgekit nog grubforge alacrittyforge sudoforge nightforge displayforge workspaceforge
-      windowforge nogforge defaultappsforge bitlaforge fresh-editor-bin proton-ge-custom-bin)
+      windowforge nogforge defaultappsforge bitlaforge fresh-editor-bin)
 # No release yet: built from the last commit of this Forge Suite checkout.
 FORGE_SUITE="${FORGE_SUITE:-$HOME/Programs/forge-suite}"
 SUITE_PKGS=(hypeforge themeforge)

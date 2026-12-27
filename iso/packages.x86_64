@@ -165,6 +165,7 @@ mousepad
 zathura
 zathura-pdf-mupdf
 xarchiver
+thunderbird
 bluez
 bluez-utils
 ttf-jetbrains-mono-nerd
@@ -198,57 +199,14 @@ fastfetch
 chaotic-keyring
 chaotic-mirrorlist
 
-# ── Full-edition showcase (Javier, 2026-07-30: the live ISO shows what we
-# ship). Chrome/Spotify/VS-Code-MS excluded — licenses forbid ISO
-# redistribution; their swaps stand in (brave/elisa/vscodium).
-xournalpp
-gimp
-pinta
-kdenlive
-elisa
-thunderbird
-discord
-telegram-desktop
-obsidian
-claude-desktop
-onlyoffice-bin
-steam
-lutris
-heroic-games-launcher-bin
-wine
-wine-mono
-wine-gecko
-winetricks
-proton-ge-custom-bin
-retroarch
-retroarch-assets-xmb
-libretro-core-info
-libretro-nestopia
-libretro-snes9x
-libretro-genesis-plus-gx
-libretro-beetle-psx
-libretro-mupen64plus-next
-libretro-mgba
-lib32-mesa
-lib32-vulkan-radeon
-lib32-vulkan-intel
-lib32-vulkan-icd-loader
-gamemode
-mangohud
-gamescope
-game-devices-udev
-obs-studio
-neovim
-vscodium
-lazygit
-github-cli
-git-delta
-bat
-eza
-fd
-ripgrep
-fzf
-zoxide
-httpie
-jq
+# ── Used by the shell and the start-up ──────────────────────────────────
+# plymouth is the start-up picture; the terminal's own setup calls the rest
 plymouth
+eza
+bat
+fd
+fzf
+
+# The disc is the operating system and the Basic apps, nothing more (Javier, 2026-12-26, #13).
+# The apps of an edition (Work: OnlyOffice, GIMP, Discord...) and the pre-ticked three (#14) are
+# downloaded during the install, from config/profiles.toml: see installer/tui/kognog-apps.py.

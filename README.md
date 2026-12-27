@@ -52,6 +52,8 @@ The rules are enforced by [**nog**](https://github.com/jetomev/nog), our package
 
 ## Editions
 
+The disc carries the operating system and the Basic apps. The installer asks which edition you want, shows its apps already ticked, and downloads them during the install, so an install needs the internet.
+
 **v1.0 ships Basic and Work** (Work is the former Office); Gaming, Development and Full follow during 2027 — decided in [the 1.0 cut](docs/RELEASE-1.0.md).
 
 Every edition shares the same core — the hypeForge desktop, nog, the Forge Suite, drivers, and the terminal stack. They differ only in the apps layered on top. The definitions live in [`config/profiles.toml`](config/profiles.toml), which the installer reads directly.
@@ -137,11 +139,11 @@ The installer marks every proprietary app. Uncheck one and it offers a free repl
 | Proprietary | Offered instead |
 |---|---|
 | Google Chrome | Brave · Firefox |
-| Spotify | Elisa (already in Office) · Strawberry |
+| Spotify | Elisa (already in Work) · Strawberry |
 | Discord | Vesktop (open client, same service) · Element (Matrix) |
 | Steam | No equivalent exists; Lutris and Heroic stay |
 | VS Code (Microsoft build) | VSCodium · `code` (open build) |
-| Obsidian | Logseq · Joplin |
+| Obsidian | Logseq |
 
 ---
 

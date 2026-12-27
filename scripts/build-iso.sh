@@ -71,6 +71,8 @@ cp -r "$REPO/assets/grub-theme/kognogos" "$AIR/usr/share/kognog/grub-theme/"
 
 echo "==> staging the installer"
 install -Dm755 "$REPO/installer/tui/kognog-install.sh" "$AIR/usr/local/bin/kognog-install"
+install -Dm755 "$REPO/installer/tui/kognog-apps.py" "$AIR/usr/local/lib/kognog/kognog-apps.py"
+install -Dm644 "$REPO/config/profiles.toml" "$AIR/usr/share/kognog/profiles.toml"
 
 echo "==> staging plymouth theme assets"
 PLY="$AIR/usr/share/plymouth/themes/kognog"

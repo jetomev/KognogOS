@@ -11,9 +11,10 @@
 # grows out of it later.
 #
 # How: it copies the live system exactly as it is on the disc (the method
-# Calamares-based distros use), then takes out the live-only parts, and sets up
+# Calamares-based distros use), then takes out the live-only parts, sets up
 # the parts every computer needs for itself: start-up (initramfs + GRUB), the
-# login screen, a user, a name, a time zone.
+# login screen, a user, a name, a time zone, and downloads the edition's apps.
+# The disc is only the operating system (#13): the apps need the internet.
 #
 # Layout: UEFI only. GPT, a 1 GiB EFI partition at /boot/efi, the rest btrfs with
 # subvolumes @ @home @snapshots @var_log @pkg (the layout grub-btrfs snapshots use).
@@ -25,6 +26,9 @@ LIVE=/run/archiso/airootfs              # the disc's pristine system (squashfs),
 LOG=/tmp/kognog-install.log             # everything shown is also saved here, then copied
                                         # into the new system as /var/log/kognog-install.log
 MNT=/mnt
+APPS=/usr/local/lib/kognog/kognog-apps.py   # asks for the edition and its apps
+PROFILES=/usr/share/kognog/profiles.toml    # config/profiles.toml, put there by build-iso.sh
+PICKED=/tmp/kognog-packages.txt             # what they came to
 say()  { printf '\n\033[1;35m==> %s\033[0m\n' "$*"; }
 die()  { printf '\n\033[1;31m!! %s\033[0m\n' "$*" >&2; exit 1; }
 ask()  { local a; read -r -p "$1 [$2]: " a; echo "${a:-$2}"; }
@@ -49,6 +53,13 @@ HOST=$(ask "Computer name" "kognogos")
 TZONE=$(ask "Time zone" "America/New_York")
 [[ -f /usr/share/zoneinfo/$TZONE ]] || die "unknown time zone: $TZONE"
 KEYMAP=$(ask "Keyboard layout" "us")
+
+say "The edition and its apps"
+python3 "$APPS" ask "$PROFILES" "$PICKED"
+if ! curl -fsS --max-time 15 -o /dev/null https://archlinux.org; then
+    echo "No internet right now. Without it you get the system and its basic apps, none of the ones above."
+    [[ $(ask "Go on without them? (yes/no)" "no") == yes ]] || die "stopped; nothing was changed. Connect (nmtui does Wi-Fi) and start again"
+fi
 
 say "The disk"
 lsblk -po NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS "$DISK"
@@ -89,6 +100,7 @@ genfstab -U $MNT > $MNT/etc/fstab
 
 # 5 · Inside the new system --------------------------------------------------------------
 say "Setting up the new system"
+install -m644 "$PICKED" $MNT/root/kognog-packages.txt
 cat > $MNT/root/kognog-setup.sh <<SETUP
 set -euo pipefail
 cd /
@@ -190,6 +202,42 @@ printf '[Last]\nSession=/usr/share/wayland-sessions/sway-hypeforge.desktop\nUser
 chown sddm:sddm /var/lib/sddm/state.conf
 # ... and with a lock screen: the disc's stand-in goes, the real gtklock answers (F-17).
 rm -f /usr/local/bin/gtklock
+
+# The edition's apps (#13, #14). The system already starts by itself at this point, so a failed
+# download leaves a working computer and a list of what is missing, never a half install.
+missing() { grep -vxFf <(pacman -Qq) /root/kognog-packages.txt || true; }
+mapfile -t WANT < <(missing)
+if ((\${#WANT[@]})); then
+    echo "Downloading \${#WANT[@]} packages and what they need"
+    # With the system's own updates (-u): new apps on old libraries is how an Arch system breaks.
+    if ! pacman -Syu --needed --noconfirm "\${WANT[@]}"; then
+        echo "All at once did not work; one at a time."
+        for p in "\${WANT[@]}"; do pacman -S --needed --noconfirm "\$p" || true; done
+    fi
+fi
+mapfile -t LEFT < <(missing)
+if ((\${#LEFT[@]})); then
+    printf '%s\n' "\${LEFT[@]}" > /var/log/kognog-missing-apps.txt
+    echo "WARNING: not installed: \${LEFT[*]} (also in /var/log/kognog-missing-apps.txt)"
+else
+    echo "the edition's apps: all installed"
+fi
+# The browser: Brave is the disc's own, and stays only when picked or when the picked one is not there.
+BROWSER=""; ENTRY=""
+for b in google-chrome:google-chrome firefox:firefox brave-bin:brave-browser; do
+    grep -qx "\${b%%:*}" /root/kognog-packages.txt && { BROWSER=\${b%%:*}; ENTRY=\${b##*:}; break; }
+done
+if [[ -n \$BROWSER ]] && ! pacman -Q "\$BROWSER" >/dev/null 2>&1; then
+    echo "WARNING: \$BROWSER is not there, so Brave stays as the browser."
+else
+    [[ \$BROWSER == brave-bin ]] || pacman -Rns --noconfirm brave-bin || true
+    if [[ -n \$ENTRY ]]; then
+        sed -i "s/brave-browser\.desktop/\$ENTRY.desktop/g" /etc/skel/.config/mimeapps.list
+    else
+        sed -i '/brave-browser\.desktop/d' /etc/skel/.config/mimeapps.list
+    fi
+fi
+rm -f /root/kognog-packages.txt
 
 # The user. /etc/skel holds the KognogOS shell; hypeForge fills in the desktop at the first login.
 useradd -m -G wheel -s /usr/bin/fish -c "$FULLNAME" "$USERNAME"
