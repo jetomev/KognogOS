@@ -43,7 +43,8 @@
   - [x] Printing is switched on by the installer (`cups.socket`, `avahi-daemon` finds network printers); the scheduler answered in the test. Not tried: a real printer (2026-12-26)
   - [x] The installer brings `linux-lts` and the headers, the graphics drivers and the firewall (on, nothing comes in unasked). The everyday kernel starts by default; the backup one was started too (2026-12-26)
   - [x] The installer is safe next to another system: it shows each disk's brand and serial, warns about a disk that is not empty, asks whether to start first, and never takes a start-up name another KognogOS uses. Two-disk test: the other disk got no writes and its start-up entry stayed (2026-12-26)
-  - [ ] Install on a real computer: a spare 1 TB disk in the desktop, started from the desktop's own menu
+  - [ ] Install on a real computer: a spare 1 TB disk in the desktop, started from the desktop's own menu. **First try 2026-12-27 failed:** errors while starting, then a black screen for 30 minutes and a stuck restart, on an RTX 3060. The installer never started and no disk was written. Suspected, not proven: the kernel's own NVIDIA driver (nouveau) froze when the desktop came up
+  - [ ] A "text screen" choice in the disc's own start menus (UEFI, BIOS and `grub.cfg`), for computers where the desktop stays black: `nomodeset modprobe.blacklist=nouveau systemd.unit=multi-user.target`, then `kognog-install` from the prompt
     - Tried in the virtual machine first (2026-12-26): a menu entry on the other system started the new disk, and the disc itself also starts from its file through a GRUB entry (no USB stick)
   - [ ] `scripts/export-plasma.py` would put KDE's files back: retire it
 
